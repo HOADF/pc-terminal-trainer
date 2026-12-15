@@ -47,6 +47,23 @@ jobs:
                   assert not errors, errors
                   print(f"PASS {w}x{h}")
                   page.close()
+              page=browser.new_page(viewport={"width":1440,"height":900})
+              page.goto("http://127.0.0.1:8765/")
+              power=page.locator("#power-btn")
+              inp=page.locator("#terminal-input")
+              power.click()
+              page.wait_for_timeout(500)
+              power.click()
+              expect(power).to_have_attribute("aria-pressed","false")
+              expect(inp).to_be_disabled()
+              power.click()
+              expect(inp).to_be_enabled(timeout=12000)
+              expect(page.locator("#terminal-output")).to_contain_text("учебная симуляция")
+              power.click()
+              page.wait_for_timeout(500)
+              expect(inp).to_be_disabled()
+              expect(page.locator("#terminal-output")).to_be_empty()
+              print("PASS boot cancellation and restart")
               browser.close()
           PY
       - uses: actions/upload-artifact@v4

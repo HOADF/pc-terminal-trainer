@@ -435,6 +435,7 @@
 
     let isOn = false;
     let isBusy = false;
+    let bootGeneration = 0;
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const terminalWindow = document.querySelector(".terminal-window");
 
@@ -443,7 +444,7 @@
     }
 
     // Печатает строку посимвольно, как в старом BIOS, и ждёт паузу после неё
-    function typeBootLine(text, className, pauseAfter) {
+    function typeBootLine(text, className, pauseAfter, generation) {
         return new Promise(resolve => {
             const div = document.createElement("div");
             div.className = className || "line-system";
@@ -453,6 +454,7 @@
             const charDelay = 8;
 
             function step() {
+                if (generation !== bootGeneration) { resolve(); return; }
                 div.textContent = text.slice(0, i);
                 scrollToBottom();
                 if (i < text.length) {
@@ -466,13 +468,17 @@
         });
     }
 
-    async function runBootSequence() {
+    async function runBootSequence(generation) {
         output.innerHTML = "";
         if (!reducedMotion.matches) {
             await wait(300);
-            for (const line of BOOT_LINES) await typeBootLine(line, "line-system", 180);
+            for (const line of BOOT_LINES) {
+                if (generation !== bootGeneration) return;
+                await typeBootLine(line, "line-system", 180, generation);
+            }
             await wait(250);
         }
+        if (generation !== bootGeneration) return;
         output.innerHTML = "";
         showWelcome();
         terminalWindow.inert = false;
@@ -494,11 +500,13 @@
         // форсируем перезапуск анимации
         void crtFlash.offsetWidth;
         crtFlash.classList.add("playing");
-        runBootSequence();
+        runBootSequence(++bootGeneration);
     }
 
     function turnOff() {
-        if (!isOn || isBusy) return;
+        if (!isOn) return;
+        ++bootGeneration;
+        isBusy = false;
         isOn = false;
         crtMonitor.classList.remove("crt-on");
         crtMonitor.classList.add("crt-off");
