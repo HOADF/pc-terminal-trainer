@@ -184,11 +184,13 @@
             input.value = "";
             runCommand(val);
         } else if (e.key === "Tab") {
-            e.preventDefault();
             const prefix = input.value.trim();
             const matches = findMatches(prefix);
+            if (e.shiftKey || !matches.length) return;
+            e.preventDefault();
             if (matches.length >= 1) {
                 input.value = matches[0].name + " ";
+                clearSuggest();
             }
         } else if (e.key === "ArrowUp") {
             e.preventDefault();
@@ -277,8 +279,13 @@
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "notebook-cmd";
-            btn.innerHTML = `<b>${cmd.name}</b><span>${cmd.description}</span>`;
+            const name = document.createElement("b");
+            name.textContent = cmd.name;
+            const description = document.createElement("span");
+            description.textContent = cmd.description;
+            btn.append(name, description);
             btn.addEventListener("click", () => {
+                if (input.disabled) return;
                 input.value = cmd.example;
                 input.focus();
             });
@@ -428,6 +435,8 @@
 
     let isOn = false;
     let isBusy = false;
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const terminalWindow = document.querySelector(".terminal-window");
 
     function wait(ms) {
         return new Promise(resolve => setTimeout(resolve, ms));
@@ -441,7 +450,7 @@
             output.appendChild(div);
 
             let i = 0;
-            const charDelay = 16;
+            const charDelay = 8;
 
             function step() {
                 div.textContent = text.slice(0, i);
@@ -459,13 +468,14 @@
 
     async function runBootSequence() {
         output.innerHTML = "";
-        await wait(650); // монитор "прогревается" перед первой строкой
-        for (const line of BOOT_LINES) {
-            await typeBootLine(line, "line-system", 480);
+        if (!reducedMotion.matches) {
+            await wait(300);
+            for (const line of BOOT_LINES) await typeBootLine(line, "line-system", 180);
+            await wait(250);
         }
-        await wait(700);
         output.innerHTML = "";
         showWelcome();
+        terminalWindow.inert = false;
         input.disabled = false;
         input.focus();
         isBusy = false;
@@ -478,6 +488,8 @@
         crtMonitor.classList.add("crt-on");
         crtMonitor.classList.remove("crt-off");
         powerBtn.setAttribute("aria-pressed", "true");
+        powerBtnOverlay.disabled = true;
+        powerBtn.focus();
         crtFlash.classList.remove("playing");
         // форсируем перезапуск анимации
         void crtFlash.offsetWidth;
@@ -491,6 +503,8 @@
         crtMonitor.classList.remove("crt-on");
         crtMonitor.classList.add("crt-off");
         powerBtn.setAttribute("aria-pressed", "false");
+        powerBtnOverlay.disabled = false;
+        terminalWindow.inert = true;
         crtFlash.classList.remove("playing");
         input.disabled = true;
         input.value = "";

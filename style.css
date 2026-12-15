@@ -764,3 +764,29 @@ body {
     55%  { transform: translateY(-16px); opacity: 0; }
     100% { transform: translateY(0); opacity: 1; }
 }
+
+/* CRT finish and accessible compact layout */
+.crt-bezel { border-radius: 24px 24px 32px 32px; }
+.crt-screen { border-radius: 8% / 10%; }
+.crt-screen::after { border-radius: 8% / 10%; box-shadow: inset 0 0 38px rgba(0,0,0,.35); }
+.crt-monitor.crt-on .crt-off-overlay { visibility: hidden; }
+:focus-visible { outline: 2px solid #55d667; outline-offset: 3px; }
+.terminal-input:focus-visible { outline: 1px solid #55d667; }
+.notebook-cmd:focus-visible, .notebook-pager button:focus-visible { outline-color: #235d35; }
+.notebook-cmd b { color: #285d38; }
+@media (max-width: 1100px), (max-height: 700px) {
+ html, body { height: auto; min-height: 100%; overflow: visible; }
+ .layout { flex: 1 0 auto; }
+ .notebook { min-height: 440px; height: auto; }
+ .notebook-pages { position: relative; min-height: 440px; }
+ .notebook-paper { min-height: 420px; }
+ .notebook-page-right { overflow: visible; }
+}
+@media (max-width: 480px) {
+ .terminal-controls { flex-wrap: wrap; }
+ .terminal-controls button { flex: 1 1 40%; min-height: 36px; }
+ .terminal-body { height: 200px; }
+ .crt-screen { padding: 10px; }
+ .crt-screen::after, .crt-off-overlay, .crt-flash { inset: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
