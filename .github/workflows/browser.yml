@@ -1,0 +1,74 @@
+name: Terminal browser checks
+on:
+  push:
+    branches: [test]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          python -m http.server 8765 &
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright, expect
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              for w,h in [(320,640),(360,800),(768,900),(1440,900)]:
+                  page=browser.new_page(viewport={"width":w,"height":h},reduced_motion="reduce")
+                  errors=[]
+                  page.on("pageerror",lambda e: errors.append(str(e)))
+                  page.goto("http://127.0.0.1:8765/")
+                  inp=page.locator("#terminal-input")
+                  expect(inp).to_be_disabled()
+                  page.locator("#power-btn-overlay").click()
+                  expect(inp).to_be_enabled()
+                  inp.fill("help")
+                  inp.press("Enter")
+                  expect(page.locator("#terminal-output")).to_contain_text("Доступные команды")
+                  inp.press("ArrowUp")
+                  expect(inp).to_have_value("help")
+                  inp.fill("di")
+                  inp.press("Tab")
+                  expect(inp).to_have_value("dir ")
+                  inp.press("Enter")
+                  page.locator(".notebook-tab").nth(1).click()
+                  expect(page.locator(".notebook-tab").nth(1)).to_have_attribute("aria-pressed","true")
+                  page.locator(".notebook-cmd").first.click()
+                  assert inp.input_value()
+                  assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), w
+                  page.screenshot(path=f"terminal-{w}.png",full_page=True)
+                  page.locator("#power-btn").click()
+                  expect(inp).to_be_disabled()
+                  assert not errors, errors
+                  print(f"PASS {w}x{h}")
+                  page.close()
+              page=browser.new_page(viewport={"width":1440,"height":900})
+              page.goto("http://127.0.0.1:8765/")
+              power=page.locator("#power-btn")
+              inp=page.locator("#terminal-input")
+              power.click()
+              page.wait_for_timeout(500)
+              power.click()
+              expect(power).to_have_attribute("aria-pressed","false")
+              expect(inp).to_be_disabled()
+              power.click()
+              expect(inp).to_be_enabled(timeout=12000)
+              expect(page.locator("#terminal-output")).to_contain_text("учебная симуляция")
+              power.click()
+              page.wait_for_timeout(500)
+              expect(inp).to_be_disabled()
+              expect(page.locator("#terminal-output")).to_be_empty()
+              print("PASS boot cancellation and restart")
+              browser.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: terminal-preview
+          path: terminal-*.png
+          retention-days: 7

@@ -39,7 +39,7 @@
                             </button>
                         </div>
 
-                        <div class="terminal-window">
+                        <div class="terminal-window" inert>
                             <div class="terminal-titlebar">
                                 <div class="tb-dots">
                                     <span class="dot dot-red"></span>
@@ -49,10 +49,10 @@
                                 <span class="tb-title">Командная строка</span>
                             </div>
                             <div class="terminal-body" id="terminal-body">
-                                <div class="terminal-output" id="terminal-output"></div>
+                                <div class="terminal-output" id="terminal-output" role="log" aria-live="polite"></div>
                                 <div class="terminal-input-line">
                                     <span class="prompt" id="prompt-text">C:\Users\Guest&gt;</span>
-                                    <input type="text" id="terminal-input" class="terminal-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Введите команду" disabled>
+                                    <input type="text" id="terminal-input" class="terminal-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Введите команду" maxlength="256" disabled>
                                 </div>
                             </div>
                             <div class="terminal-controls">
@@ -112,7 +112,6 @@
     <script src="commands.js"></script>
     <script src="script.js"></script>
 
-    <!-- Cloudflare Web Analytics -->
-    <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "20023edfd3f94d13827cb5a56c36ee82"}'></script><!-- End Cloudflare Web Analytics -->
+
 </body>
 </html>
